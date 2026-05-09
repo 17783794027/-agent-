@@ -1,0 +1,35 @@
+# 策略参数配置
+
+# 均线交叉策略
+ma_cross:
+  enabled: true
+  params:
+    short_window: 5        # 短期均线周期
+    long_window: 20        # 长期均线周期
+    stock_code: "000001"   # 交易标的
+    stock_name: "平安银行"
+    trade_amount: 1000     # 每笔交易股数(必须是100的整数倍)
+    max_positions: 1       # 同时最大持仓数
+
+# 网格交易策略
+grid_trading:
+  enabled: false
+  params:
+    stock_code: "000333"
+    stock_name: "美的集团"
+    upper_price: 70.0      # 网格上限价格
+    lower_price: 50.0      # 网格下限价格
+    grid_count: 10         # 网格数量
+    base_amount: 100       # 每网基准股数
+    max_position: 1000     # 最大持仓股数
+
+# 双均线趋势策略
+ma_trend:
+  enabled: false
+  params:
+    stock_code: "600519"
+    stock_name: "贵州茅台"
+    fast_ma: 10            # 快线周期
+    slow_ma: 30            # 慢线周期
+    signal_ma: 5           # 信号线周期
+    trade_ratio: 0.3       # 每次交易资金比例

@@ -1,0 +1,68 @@
+# Claw 量化交易系统配置文件
+
+# 同花顺客户端配置
+ths:
+  # 下单程序路径（请根据实际安装位置修改）
+  exe_path: "C:/THS/bin/xiadan.exe"
+  # 下单程序窗口标题（通常为"网上股票交易系统"）
+  window_title: "网上股票交易系统"
+  # 交易操作超时时间(秒)
+  timeout: 30
+  # 操作间隔(秒)，避免操作过快被检测
+  interval: 0.5
+
+# 交易配置
+trading:
+  # 默认最大持仓金额
+  max_position_amount: 100000
+  # 单笔最大交易金额
+  max_trade_amount: 50000
+  # 是否启用模拟交易模式(不实际下单)
+  mock_mode: false
+  # 股票池
+  stock_pool:
+    - "000001"   # 平安银行
+    - "000333"   # 美的集团
+    - "000858"   # 五粮液
+    - "002415"   # 海康威视
+    - "600519"   # 贵州茅台
+    - "600887"   # 伊利股份
+
+# 策略配置
+strategy:
+  # 默认策略
+  default: "ma_cross"
+  # 策略检查间隔(秒)
+  check_interval: 60
+
+# 回测配置
+backtest:
+  # 回测初始资金
+  initial_cash: 100000
+  # 回测时间段
+  start_date: "2024-01-01"
+  end_date: "2024-12-31"
+  # 交易手续费率
+  commission_rate: 0.00025
+  # 印花税率
+  stamp_tax_rate: 0.001
+
+# 日志配置
+logging:
+  level: "INFO"
+  file: "data/logs/claw.log"
+  max_bytes: 10485760  # 10MB
+  backup_count: 5
+  format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+
+# API服务配置
+api:
+  host: "0.0.0.0"
+  port: 5000
+  debug: false
+
+# 监控面板配置
+monitor:
+  enabled: true
+  host: "0.0.0.0"
+  port: 8050

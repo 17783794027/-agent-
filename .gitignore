@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+.python-version
+
+# 虚拟环境
+venv/
+.env/
+.venv/
+env/
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# 数据文件
+data/logs/
+data/backtest_results/
+*.log
+
+# 截图/临时图片
+*.png
+tmp.png
+
+# 配置（排除敏感配置，保留模板）
+config/local_config.yaml
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# 项目特定
+*.db
+*.sqlite
+credentials.json
