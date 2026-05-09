@@ -8,12 +8,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from claw import init_app
 from claw.api.server import create_app
 from claw.monitor.dashboard import run_dashboard
-from claw.utils.helpers import load_config
-from claw.utils.logger import setup_logger
+from claw.utils.logger import get_logger
 
-logger = setup_logger()
+logger = get_logger()
 
 
 def main():
@@ -23,7 +23,7 @@ def main():
     parser.add_argument("--no-monitor", action="store_true", help="不启动监控面板")
     args = parser.parse_args()
 
-    config = load_config()
+    config = init_app()
     api_config = config.get("api", {})
     monitor_config = config.get("monitor", {})
 

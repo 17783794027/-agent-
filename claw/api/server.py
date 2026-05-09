@@ -10,12 +10,13 @@ from typing import Dict, List, Optional
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
+from claw import init_app
 from claw.trader.ths_trader import THSTrader
 from claw.strategy.ma_cross import MACrossStrategy
 from claw.strategy.grid_trading import GridTradingStrategy
 from claw.engine.live import LiveEngine
-from claw.utils.helpers import load_config, load_strategy_config
-from claw.utils.logger import get_logger, setup_logger
+from claw.utils.helpers import load_strategy_config
+from claw.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
@@ -26,7 +27,7 @@ def create_app() -> Flask:
     CORS(app)
 
     # 加载配置
-    config = load_config()
+    config = init_app()
 
     # 全局状态
     app.config["config"] = config
@@ -315,9 +316,9 @@ def create_app() -> Flask:
 
 def run_server():
     """启动 API 服务器"""
-    config = load_config()
-    api_config = config.get("api", {})
     app = create_app()
+    config = app.config.get("config", {})
+    api_config = config.get("api", {})
 
     host = api_config.get("host", "0.0.0.0")
     port = api_config.get("port", 5000)
@@ -328,5 +329,4 @@ def run_server():
 
 
 if __name__ == "__main__":
-    setup_logger()
     run_server()

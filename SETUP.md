@@ -36,7 +36,27 @@ tesseract --version
 tesseract --list-langs   # 应包含 chi_sim
 ```
 
-## 第三步：配置同花顺
+## 第三步：配置本地环境（重要）
+
+Claw 使用"默认配置 + 本地覆盖"的模式，避免修改受版本控制的配置文件。
+
+```bash
+# 复制本地配置模板
+copy config\local_config.example.yaml config\local_config.yaml
+```
+
+编辑 `config/local_config.yaml`（此文件已被 `.gitignore` 排除，不会被提交到 Git）：
+
+```yaml
+ths:
+  exe_path: "C:/THS/bin/xiadan.exe"      # ← 你的同花顺路径
+  window_title: "网上股票交易系统"         # ← 窗口标题
+```
+
+> **配置优先级**：`config.yaml`（默认）→ `local_config.yaml`（覆盖）→ 启动参数（最高）
+> 同名 key 会从 `local_config.yaml` 覆盖到 `config.yaml`，深度合并。
+
+## 第四步：配置同花顺
 
 ### 确认下单程序版本
 
@@ -49,7 +69,7 @@ tesseract --list-langs   # 应包含 chi_sim
 
 ### 修改配置文件
 
-编辑 `config/config.yaml`：
+编辑 `config/local_config.yaml`（不要直接修改 `config.yaml`）：
 
 ```yaml
 ths:
@@ -59,7 +79,7 @@ ths:
 
 > **如何获取窗口标题**：打开同花顺下单程序后，运行 `scripts/test_connection.py`，失败时会打印当前所有窗口标题供参考。
 
-## 第四步：验证连接
+## 第五步：验证连接
 
 ```bash
 python scripts/test_connection.py
@@ -82,7 +102,7 @@ python scripts/test_connection.py
 ...
 ```
 
-## 第五步：运行回测（无需同花顺）
+## 第六步：运行回测（无需同花顺）
 
 在没有同花顺的环境下也可测试策略效果：
 
@@ -97,7 +117,7 @@ python scripts/run_backtest.py --strategy grid_trading --stock 000333
 python scripts/run_backtest.py --strategy ma_cross --stock 000001 --save
 ```
 
-## 第六步：启动实盘交易
+## 第七步：启动实盘交易
 
 ```bash
 # 确保同花顺已打开并进入交易界面
@@ -107,7 +127,7 @@ python scripts/run_trader.py --strategy ma_cross
 python scripts/run_trader.py --strategy ma_cross --mock
 ```
 
-## 第七步：启动 API + 监控面板
+## 第八步：启动 API + 监控面板
 
 ```bash
 python scripts/run_server.py

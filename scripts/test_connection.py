@@ -7,15 +7,12 @@ from pathlib import Path
 # 将项目根目录加入 sys.path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from claw import init_app
 from claw.trader.ths_trader import THSTrader
-from claw.utils.helpers import load_config
-from claw.utils.logger import setup_logger
 
 
 def main():
-    setup_logger()
-
-    config = load_config()
+    config = init_app()
     ths_config = config.get("ths", {})
 
     print("=" * 50)

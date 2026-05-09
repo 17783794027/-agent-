@@ -1,10 +1,14 @@
 """日志工具模块"""
 
 import logging
-import os
 import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from typing import Optional
+
+
+# 全局日志记录器引用
+_loggers: dict = {}
 
 
 def setup_logger(name: str = "claw", config: dict = None) -> logging.Logger:
@@ -19,6 +23,7 @@ def setup_logger(name: str = "claw", config: dict = None) -> logging.Logger:
     """
     logger = logging.getLogger(name)
 
+    # 避免重复添加 handler
     if logger.handlers:
         return logger
 
@@ -41,26 +46,46 @@ def setup_logger(name: str = "claw", config: dict = None) -> logging.Logger:
     formatter = logging.Formatter(log_config["format"])
 
     # 控制台输出
-    console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setFormatter(formatter)
-    logger.addHandler(console_handler)
+    if not any(isinstance(h, logging.StreamHandler) for h in logger.handlers):
+        console_handler = logging.StreamHandler(sys.stdout)
+        console_handler.setFormatter(formatter)
+        logger.addHandler(console_handler)
 
-    # 文件输出
-    log_file = Path(log_config["file"])
-    log_file.parent.mkdir(parents=True, exist_ok=True)
+    # 文件输出（仅在指定了 file 路径时启用）
+    log_file = log_config.get("file")
+    if log_file:
+        log_path = Path(log_file)
+        # 如果路径是相对路径，相对于项目根目录
+        if not log_path.is_absolute():
+            from claw.utils.helpers import get_app_root
+            log_path = get_app_root() / log_path
+        log_path.parent.mkdir(parents=True, exist_ok=True)
 
-    file_handler = RotatingFileHandler(
-        filename=str(log_file),
-        maxBytes=log_config["max_bytes"],
-        backupCount=log_config["backup_count"],
-        encoding="utf-8",
-    )
-    file_handler.setFormatter(formatter)
-    logger.addHandler(file_handler)
+        if not any(isinstance(h, RotatingFileHandler) for h in logger.handlers):
+            file_handler = RotatingFileHandler(
+                filename=str(log_path),
+                maxBytes=log_config["max_bytes"],
+                backupCount=log_config["backup_count"],
+                encoding="utf-8",
+            )
+            file_handler.setFormatter(formatter)
+            logger.addHandler(file_handler)
 
+    _loggers[name] = logger
     return logger
 
 
 def get_logger(name: str = "claw") -> logging.Logger:
-    """获取已配置的日志记录器"""
-    return logging.getLogger(name)
+    """获取已配置的日志记录器
+
+    Args:
+        name: 日志记录器名称
+
+    Returns:
+        Logger 实例（未配置则返回默认）
+    """
+    logger = logging.getLogger(name)
+    if not logger.handlers:
+        # 如果没配置过，给一个简单的 stderr 兜底
+        logging.basicConfig(level=logging.INFO, force=True)
+    return logger

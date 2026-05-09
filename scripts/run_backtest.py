@@ -7,13 +7,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+from claw import init_app
 from claw.strategy.ma_cross import MACrossStrategy
 from claw.strategy.grid_trading import GridTradingStrategy
 from claw.engine.backtest import BacktestEngine
-from claw.utils.helpers import load_config, load_strategy_config
-from claw.utils.logger import setup_logger
+from claw.utils.logger import get_logger
 
-logger = setup_logger()
+logger = get_logger()
 
 
 def fetch_history_data(stock_code: str, start_date: str, end_date: str):
@@ -107,7 +107,7 @@ def main():
     args = parser.parse_args()
 
     # 加载配置
-    config = load_config()
+    config = init_app()
     strategies_config = load_strategy_config()
     backtest_config = config.get("backtest", {})
 
