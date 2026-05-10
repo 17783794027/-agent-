@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d1117;color:#c9d1d9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:20px}
+.header{background:linear-gradient(135deg,#1a237e,#311b92);padding:24px;border-radius:12px;margin-bottom:20px}
+.header h1{color:#fff;font-weight:300;font-size:28px}
+.header p{color:#8b949e;font-size:14px;margin-top:6px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+.metric-card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px;text-align:center}
+.metric-card .val{font-size:24px;font-weight:700}
+.metric-card .lbl{font-size:11px;color:#8b949e;text-transform:uppercase;margin-top:4px}
+.positive{color:#3fb950} .negative{color:#f85149}
+.chart-container{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:16px;margin-bottom:16px}
+.chart-container h3{color:#8b949e;font-size:13px;text-transform:uppercase;margin-bottom:8px;letter-spacing:1px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:900px){.grid-2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid #21262d}
+th{color:#8b949e;font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:1px}
+td{font-family:monospace}
+</style></head><body>
+<div class="header"><h1>CTA Backtest Report</h1>
+<p>__SYMBOL__ | __RANGE__ | Initial $__INITIAL__</p></div>
+<div class="metrics" id="metrics"></div>
+<div class="grid-2">
+<div class="chart-container"><h3>Equity Curve</h3><div id="eq-chart"></div></div>
+<div class="chart-container"><h3>Drawdown</h3><div id="dd-chart"></div></div>
+</div>
+<div class="grid-2">
+<div class="chart-container"><h3>Monthly Returns</h3><div id="heatmap"></div></div>
+<div class="chart-container"><h3>Trade Log</h3><div id="trade-table"></div></div>
+</div>
+<script>
+const eqData = __EQ_DATA__;
+const trData = __TR_DATA__;
+const ddData = __DD_DATA__;
+const sc = __START_CASH__;
+const totalRet = __TOTAL_RET__;
+const annRet = __ANN_RET__;
+const maxDD = __MAX_DD__;
+const sharpeRatio = __SHARPE__;
+const totalTrades = __TRADES__;
+const winRate = __WIN_RATE__;
+const finalBal = __FINAL_BAL__;
+const heatmapData = __HEATMAP__;
+
+const metrics = [
+    ['Final Balance','$'+finalBal.toLocaleString(),totalRet>=0?'positive':'negative'],
+    ['Total Return',(totalRet>=0?'+':'')+totalRet.toFixed(2)+'%',totalRet>=0?'positive':'negative'],
+    ['Annual Return',(annRet>=0?'+':'')+annRet.toFixed(2)+'%',annRet>=0?'positive':'negative'],
+    ['Max Drawdown',maxDD.toFixed(2)+'%','negative'],
+    ['Sharpe Ratio',sharpeRatio.toFixed(2),sharpeRatio>=1?'positive':sharpeRatio>=0?'':'negative'],
+    ['Total Trades',String(totalTrades),''],
+    ['Win Rate',winRate.toFixed(0)+'%',winRate>=50?'positive':'negative'],
+];
+document.getElementById('metrics').innerHTML = metrics.map(m=>
+    '<div class="metric-card"><div class="val '+m[2]+'">'+m[1]+'</div><div class="lbl">'+m[0]+'</div></div>'
+).join('');
+
+Plotly.newPlot('eq-chart',[{
+    x: eqData.map(d=>d.date), y: eqData.map(d=>d.value),
+    type:'scatter', mode:'lines', fill:'tozeroy',
+    line:{color:'#3fb950',width:2},
+    fillcolor:'rgba(63,185,80,0.08)',
+    name:'Equity',
+},{
+    x:[eqData[0]?.date,eqData.slice(-1)[0]?.date],
+    y:[sc,sc], type:'scatter', mode:'lines',
+    line:{color:'#8b949e',width:1,dash:'dash'},
+    name:'Initial',
+}],{
+    paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+    font:{color:'#8b949e',size:11},
+    xaxis:{showgrid:false,color:'#8b949e'},
+    yaxis:{showgrid:true,gridcolor:'#21262d',color:'#8b949e',tickprefix:'$'},
+    margin:{l:50,r:20,t:10,b:40},
+    hovermode:'x unified',
+    legend:{orientation:'h',y:1.1},
+});
+
+Plotly.newPlot('dd-chart',[{
+    x: ddData.map(d=>d.date), y: ddData.map(d=>d.dd),
+    type:'scatter', mode:'lines', fill:'tozeroy',
+    line:{color:'#f85149',width:2},
+    fillcolor:'rgba(248,81,73,0.1)',
+    name:'Drawdown',
+}],{
+    paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+    font:{color:'#8b949e',size:11},
+    xaxis:{showgrid:false,color:'#8b949e'},
+    yaxis:{showgrid:true,gridcolor:'#21262d',color:'#8b949e',ticksuffix:'%'},
+    margin:{l:50,r:20,t:10,b:40},
+    hovermode:'x unified',
+});
+
+const years = [...new Set(heatmapData.map(d=>d.year))].sort();
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const zData = [];
+const textData = [];
+for(const y of years){
+    const row = [];
+    const trow = [];
+    for(let m=1;m<=12;m++){
+        const item = heatmapData.find(d=>d.year===y && d.month===m);
+        if(item){ row.push(item.return); trow.push((item.return>=0?'+':'')+item.return.toFixed(1)+'%'); }
+        else{ row.push(null); trow.push(''); }
+    }
+    zData.push(row);
+    textData.push(trow);
+}
+Plotly.newPlot('heatmap',[{
+    z:zData, x:months, y:years,
+    type:'heatmap',
+    colorscale:[
+        [0,'#7f181b'],[0.25,'#bf3133'],
+        [0.5,'#0d1117'],
+        [0.75,'#238636'],[1,'#3fb950']
+    ],
+    zmid:0, text:textData, hoverinfo:'text',
+    showscale:false,
+}],{
+    paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',
+    font:{color:'#8b949e',size:11},
+    xaxis:{side:'top',color:'#8b949e'},
+    yaxis:{color:'#8b949e',autorange:'reversed'},
+    margin:{l:50,r:20,t:40,b:20},
+    height:Math.max(200, years.length*40+60),
+});
+
+let tradeHtml = '<table><tr><th>Date</th><th>Action</th><th>Price</th><th>Qty</th><th>PnL</th></tr>';
+for(const t of trData){
+    const c = t.action==='BUY'?'#3fb950':'#f85149';
+    const pnlStr = t.pnl ? ((t.pnl>=0?'+':'')+'$'+Math.abs(t.pnl).toFixed(0)) : '-';
+    const pnlColor = t.pnl>=0?'#3fb950':'#f85149';
+    tradeHtml += '<tr><td>'+t.date+'</td>'
+        +'<td style="color:'+c+';font-weight:600">'+t.action+'</td>'
+        +'<td>$'+t.price+'</td><td>'+t.qty+'</td>'
+        +'<td style="color:'+pnlColor+'">'+pnlStr+'</td></tr>';
+}
+if(trData.length===0) tradeHtml += '<tr><td colspan="5" style="text-align:center;color:#8b949e">No trades executed</td></tr>';
+tradeHtml += '</table>';
+document.getElementById('trade-table').innerHTML = tradeHtml;
+</script>
+</body></html>

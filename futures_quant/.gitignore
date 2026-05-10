@@ -1,0 +1,7 @@
+config.yaml
+*.pyc
+__pycache__/
+backtest_result.txt
+debug_test.txt
+*.bat
+*.log
