@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "jqcli"
+version = "0.1.0"
+description = "JoinQuant 命令行工具 - 策略管理、回测运行、社区克隆（仅个人研究使用）"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "click>=8.0",
+    "requests>=2.28",
+    "python-dotenv>=1.0",
+    "rich>=13.0",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Education",
+    "License :: Free for personal use",
+    "Programming Language :: Python :: 3",
+]
+
+[project.scripts]
+jqcli = "jqcli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
