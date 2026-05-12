@@ -1,0 +1,14 @@
+step1: started
+step2: imported
+ERROR: start_dt 参数类型 <class 'int'> 错误, 只支持 datetime / date 类型，请检查是否正确
+Traceback (most recent call last):
+  File "C:\Users\lenovo\CodeBuddy\Claw\futures_quant\simple_test2.py", line 13, in <module>
+    bt = TqBacktest(start_dt=20240601, end_dt=20240701)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lenovo\AppData\Roaming\Python\Python311\site-packages\tqsdk\backtest\backtest.py", line 80, in __init__
+    self._start_dt, self._end_dt = _convert_user_input_to_nano(start_dt, end_dt)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\lenovo\AppData\Roaming\Python\Python311\site-packages\tqsdk\datetime.py", line 40, in _convert_user_input_to_nano
+    raise Exception(f"start_dt 参数类型 {type(start_dt)} 错误, 只支持 datetime / date 类型，请检查是否正确")
+Exception: start_dt 参数类型 <class 'int'> 错误, 只支持 datetime / date 类型，请检查是否正确
+step4: done
