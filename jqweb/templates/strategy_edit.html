@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{% if strategy %}编辑策略{% else %}新建策略{% endif %}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>{% if strategy %}编辑策略{% else %}新建策略{% endif %}</h2>
+        <p id="strategy-id-display">{% if strategy %}ID: {{ strategy.id }}{% endif %}</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+        <a href="/strategies" class="btn-secondary">← 返回</a>
+        <button class="btn-primary" onclick="saveStrategy()">💾 保存</button>
+    </div>
+</div>
+
+<div class="form-group">
+    <label>策略名称</label>
+    <input type="text" id="strategy-name" placeholder="输入策略名称" value="">
+</div>
+
+<div class="editor-wrap">
+    <textarea id="strategy-code" placeholder="在此输入策略代码..."></textarea>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const strategyId = {{ (strategy.id if strategy else 'null')|tojson }};
+
+async function loadCode() {
+    if (!strategyId) return;
+    const data = await api('/api/strategies/' + strategyId);
+    if (data.name) document.getElementById('strategy-name').value = data.name;
+    if (data.code) document.getElementById('strategy-code').value = data.code;
+}
+
+async function saveStrategy() {
+    const name = document.getElementById('strategy-name').value.trim();
+    const code = document.getElementById('strategy-code').value;
+    if (!name) { showToast('请输入策略名称', 'error'); return; }
+
+    if (strategyId) {
+        // 编辑模式 - 聚宽API暂不支持直接编辑源码，用删除+新建
+        showToast('聚宽暂不支持在线编辑，请到聚宽官网修改', 'info');
+    } else {
+        const r = await api('/api/strategies', {
+            method: 'POST',
+            body: JSON.stringify({name, code, description: ''}),
+        });
+        if (r.success || r.id) {
+            showToast('创建成功! ID: ' + (r.id || ''), 'success');
+            setTimeout(() => window.location.href = '/strategies', 1000);
+        }
+    }
+}
+
+if (strategyId) loadCode();
+</script>
+{% endblock %}

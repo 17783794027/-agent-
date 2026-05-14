@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}社区{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>聚宽社区</h2>
+        <p>浏览最新文章和策略</p>
+    </div>
+    <button class="btn-primary" onclick="refresh()">🔄 刷新</button>
+</div>
+
+<div class="card">
+    <div class="table-wrap" id="community-table"><div class="loading">加载中</div></div>
+</div>
+
+<!-- 文章详情弹窗 -->
+<div id="detail-modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:1000;display:none;align-items:center;justify-content:center;">
+    <div style="background:var(--bg-card);border-radius:var(--radius-lg);width:80%;max-width:800px;max-height:80vh;overflow:hidden;display:flex;flex-direction:column;">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+            <h3 id="detail-title">文章详情</h3>
+            <div style="display:flex;gap:8px;">
+                <button class="btn-primary btn-sm" onclick="cloneArticle()" id="btn-clone">克隆策略</button>
+                <button class="btn-secondary btn-sm" onclick="closeDetail()">关闭</button>
+            </div>
+        </div>
+        <div id="detail-content" style="flex:1;overflow:auto;padding:20px;font-size:14px;line-height:1.8;color:var(--text-secondary);"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentArticleId = null;
+let currentBtId = null;
+
+async function refresh() {
+    const data = await api('/api/community/latest?page=1');
+    const list = data.articles || [];
+    let html = '<table><tr><th>标题</th><th>作者</th><th>点赞</th><th>评论</th><th>时间</th><th>操作</th></tr>';
+    if (list.length === 0) html += '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:40px;">暂无文章</td></tr>';
+    list.forEach(a => {
+        html += `<tr>
+            <td><a href="javascript:void(0)" onclick="viewArticle('${a.id}')">${a.title || '无标题'}</a></td>
+            <td>${a.author || '-'}</td>
+            <td>${a.likes ?? '-'}</td>
+            <td>${a.comments ?? '-'}</td>
+            <td>${a.created ? a.created.slice(0,10) : '-'}</td>
+            <td><button class="btn-secondary btn-sm" onclick="viewArticle('${a.id}')">详情</button></td>
+        </tr>`;
+    });
+    html += '</table>';
+    document.getElementById('community-table').innerHTML = html;
+}
+
+async function viewArticle(aid) {
+    currentArticleId = aid;
+    const data = await api('/api/community/' + aid);
+    document.getElementById('detail-title').textContent = data.title || '文章详情';
+    document.getElementById('detail-content').innerHTML = data.content || '(无内容)';
+    document.getElementById('detail-modal').style.display = 'flex';
+}
+
+function closeDetail() {
+    document.getElementById('detail-modal').style.display = 'none';
+    currentArticleId = null;
+}
+
+async function cloneArticle() {
+    if (!currentArticleId) return;
+    document.getElementById('btn-clone').disabled = true;
+    document.getElementById('btn-clone').textContent = '克隆中...';
+    const r = await api('/api/community/clone', {
+        method: 'POST',
+        body: JSON.stringify({article_id: currentArticleId}),
+    });
+    document.getElementById('btn-clone').disabled = false;
+    document.getElementById('btn-clone').textContent = '克隆策略';
+    if (r.success || r.id) {
+        showToast('克隆成功！', 'success');
+        closeDetail();
+    }
+}
+
+refresh();
+</script>
+{% endblock %}

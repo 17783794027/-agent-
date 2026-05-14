@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}策略管理{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>策略管理</h2>
+        <p>管理聚宽策略</p>
+    </div>
+    <a href="/strategies/new" class="btn-primary">+ 新建策略</a>
+</div>
+
+<div class="card">
+    <div class="table-wrap" id="strategy-table"><div class="loading">加载中</div></div>
+</div>
+
+<!-- 代码查看弹窗 -->
+<div id="code-modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:1000;display:none;align-items:center;justify-content:center;">
+    <div style="background:var(--bg-card);border-radius:var(--radius-lg);width:80%;max-width:900px;max-height:80vh;overflow:hidden;display:flex;flex-direction:column;">
+        <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+            <h3 id="modal-title">策略代码</h3>
+            <button class="btn-secondary btn-sm" onclick="closeModal()">关闭</button>
+        </div>
+        <pre id="modal-code" style="flex:1;overflow:auto;padding:16px;font-size:12px;line-height:1.6;background:#0d1117;margin:0;white-space:pre-wrap;"></pre>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function loadStrategies() {
+    const data = await api('/api/strategies?all=true');
+    const list = data.strategies || [];
+    let html = '<table><tr><th>ID</th><th>名称</th><th>更新</th><th>操作</th></tr>';
+    if (list.length === 0) {
+        html += '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:40px;">暂无策略</td></tr>';
+    }
+    list.forEach(s => {
+        html += `<tr>
+            <td><code>${s.id}</code></td>
+            <td><strong>${s.name || '未命名'}</strong></td>
+            <td>${s.updated ? s.updated.slice(0,10) : '-'}</td>
+            <td style="display:flex;gap:6px;">
+                <button class="btn-secondary btn-sm" onclick="viewCode('${s.id}')">查看</button>
+                <a href="/strategies/${s.id}/edit" class="btn-secondary btn-sm">编辑</a>
+                <button class="btn-danger btn-sm" onclick="delStrategy('${s.id}')">删除</button>
+            </td>
+        </tr>`;
+    });
+    html += '</table>';
+    document.getElementById('strategy-table').innerHTML = html;
+}
+
+async function viewCode(sid) {
+    const data = await api('/api/strategies/' + sid);
+    document.getElementById('modal-title').textContent = data.name || ('策略 ' + sid);
+    document.getElementById('modal-code').textContent = data.code || '(无代码)';
+    document.getElementById('code-modal').style.display = 'flex';
+}
+
+function closeModal() {
+    document.getElementById('code-modal').style.display = 'none';
+}
+
+async function delStrategy(sid) {
+    if (!confirm(`确定删除策略 ${sid}？`)) return;
+    const r = await api('/api/strategies/' + sid, {method:'DELETE'});
+    if (r.success) { showToast('已删除', 'success'); loadStrategies(); }
+}
+
+loadStrategies();
+</script>
+{% endblock %}

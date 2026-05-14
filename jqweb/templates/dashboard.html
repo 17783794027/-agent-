@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}仪表盘{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>仪表盘</h2>
+        <p>聚宽策略概览</p>
+    </div>
+    <button class="btn-primary" onclick="refreshAll()">🔄 刷新</button>
+</div>
+
+<div class="grid-4" id="stats-cards">
+    <div class="card"><div class="card-title">策略总数</div><div class="card-value" id="stat-strategies">-</div></div>
+    <div class="card"><div class="card-title">回测总数</div><div class="card-value" id="stat-backtests">-</div></div>
+    <div class="card"><div class="card-title">最近回测收益</div><div class="card-value" id="stat-latest-return">-</div></div>
+    <div class="card"><div class="card-title">账户</div><div class="card-value" id="stat-user">{{ session.get('username','') }}</div></div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-title">最近回测</div>
+        <div class="table-wrap" id="recent-backtests"><div class="loading">加载中</div></div>
+    </div>
+    <div class="card">
+        <div class="card-title">社区最新</div>
+        <div class="table-wrap" id="recent-community"><div class="loading">加载中</div></div>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom:24px;">
+    <div class="card-title">快速回测</div>
+    <form id="quick-backtest" class="form-inline" style="margin-top:12px;">
+        <div class="form-group" style="margin-bottom:0;min-width:140px;">
+            <label>策略ID</label>
+            <input type="text" id="qb-sid" placeholder="策略ID" required>
+        </div>
+        <div class="form-group" style="margin-bottom:0;min-width:120px;">
+            <label>开始</label>
+            <input type="text" id="qb-start" placeholder="2024-01-01" required>
+        </div>
+        <div class="form-group" style="margin-bottom:0;min-width:120px;">
+            <label>结束</label>
+            <input type="text" id="qb-end" placeholder="2024-12-31" required>
+        </div>
+        <div class="form-group" style="margin-bottom:0;min-width:100px;">
+            <label>资金</label>
+            <input type="number" id="qb-capital" value="1000000">
+        </div>
+        <button type="submit" class="btn-primary">运行回测</button>
+    </form>
+</div>
+
+<div class="card" id="chart-card" style="display:none;">
+    <div class="card-title">回测收益曲线</div>
+    <canvas id="equity-chart" height="300"></canvas>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function refreshAll() {
+    // 策略数
+    const s = await api('/api/strategies?all=true');
+    document.getElementById('stat-strategies').textContent = s.strategies?.length || 0;
+
+    // 回测
+    const b = await api('/api/backtests');
+    document.getElementById('stat-backtests').textContent = b.backtests?.length || 0;
+    const btList = b.backtests || [];
+    // 最近回测
+    let html = '<table><tr><th>ID</th><th>策略</th><th>收益</th><th>状态</th></tr>';
+    const recent = btList.slice(0, 8);
+    if (recent.length === 0) html += '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">暂无回测</td></tr>';
+    recent.forEach(item => {
+        const ret = item.total_returns;
+        const cls = ret && parseFloat(ret) > 0 ? 'positive' : (ret && parseFloat(ret) < 0 ? 'negative' : '');
+        html += `<tr><td><a href="/backtests/${item.id}">${String(item.id).slice(0,8)}</a></td>
+            <td>${item.strategy_name || '-'}</td>
+            <td class="${cls}">${fmtPct(ret)}</td>
+            <td><span class="badge badge-${item.status === 'done' ? 'success' : 'warning'}">${item.status}</span></td></tr>`;
+    });
+    html += '</table>';
+    document.getElementById('recent-backtests').innerHTML = html;
+
+    // 最新收益
+    const done = btList.filter(x => x.total_returns);
+    if (done.length > 0) {
+        const v = done[0].total_returns;
+        document.getElementById('stat-latest-return').textContent = fmtPct(v);
+        document.getElementById('stat-latest-return').className = 'card-value ' + (parseFloat(v) > 0 ? 'positive' : 'negative');
+    }
+
+    // 社区
+    const c = await api('/api/community/latest');
+    let ch = '<table><tr><th>标题</th><th>作者</th></tr>';
+    (c.articles || []).slice(0, 8).forEach(a => {
+        ch += `<tr><td><a href="/community" title="${a.title}">${a.title.slice(0, 30)}${a.title.length > 30 ? '…' : ''}</a></td>
+               <td>${a.author || '-'}</td></tr>`;
+    });
+    ch += '</table>';
+    document.getElementById('recent-community').innerHTML = ch;
+}
+
+// 快速回测
+document.getElementById('quick-backtest').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = this.querySelector('button');
+    btn.disabled = true; btn.textContent = '运行中...';
+    const result = await api('/api/backtests', {
+        method: 'POST',
+        body: JSON.stringify({
+            strategy_id: document.getElementById('qb-sid').value,
+            start: document.getElementById('qb-start').value,
+            end: document.getElementById('qb-end').value,
+            capital: parseFloat(document.getElementById('qb-capital').value),
+            wait: true,
+        }),
+    });
+    btn.disabled = false; btn.textContent = '运行回测';
+    if (result.success || result.backtestId) {
+        showToast('回测完成！', 'success');
+        refreshAll();
+    }
+});
+
+refreshAll();
+</script>
+{% endblock %}

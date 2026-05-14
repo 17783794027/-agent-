@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}回测记录{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>回测记录</h2>
+        <p>查看和管理所有回测</p>
+    </div>
+    <button class="btn-primary" onclick="refresh()">🔄 刷新</button>
+</div>
+
+<div class="card">
+    <div class="table-wrap" id="backtest-table"><div class="loading">加载中</div></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function refresh() {
+    const data = await api('/api/backtests');
+    const list = data.backtests || [];
+    let html = '<table><tr><th>ID</th><th>策略</th><th>创建时间</th><th>年化收益</th><th>最大回撤</th><th>夏普</th><th>状态</th><th>操作</th></tr>';
+    if (list.length === 0) html += '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:40px;">暂无回测</td></tr>';
+    list.forEach(b => {
+        const ret = parseFloat(b.total_returns) || 0;
+        const annual = parseFloat(b.annual_returns) || 0;
+        const dd = parseFloat(b.max_drawdown) || 0;
+        const sharpe = parseFloat(b.sharpe) || 0;
+        html += `<tr>
+            <td><code>${String(b.id).slice(0,10)}</code></td>
+            <td>${b.strategy_name || '-'}</td>
+            <td>${b.created ? b.created.slice(0,10) : '-'}</td>
+            <td class="${annual > 0 ? 'positive' : (annual < 0 ? 'negative' : '')}">${fmtPct(annual)}</td>
+            <td class="negative">${fmtPct(dd)}</td>
+            <td>${fmtNum(sharpe)}</td>
+            <td><span class="badge badge-${b.status === 'done' || b.status === 'success' ? 'success' : 'warning'}">${b.status}</span></td>
+            <td><a href="/backtests/${b.id}" class="btn-secondary btn-sm">详情</a></td>
+        </tr>`;
+    });
+    html += '</table>';
+    document.getElementById('backtest-table').innerHTML = html;
+}
+refresh();
+</script>
+{% endblock %}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - jqweb</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-body">
+    <div class="login-container">
+        <div class="login-box">
+            <h1>jqweb</h1>
+            <p class="login-subtitle">JoinQuant Web 管理平台</p>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="username">聚宽账号</label>
+                    <input type="text" id="username" placeholder="请输入聚宽用户名/手机号" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" placeholder="请输入密码" required>
+                </div>
+                <button type="submit" class="btn-primary btn-full">登录</button>
+                <p class="login-hint">仅用于个人研究，凭据仅保存于本地浏览器</p>
+                <div id="login-error" class="login-error" style="display:none;"></div>
+            </form>
+        </div>
+    </div>
+    <script>
+    document.getElementById('login-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = this.querySelector('button');
+        btn.disabled = true;
+        btn.textContent = '登录中...';
+        const err = document.getElementById('login-error');
+        err.style.display = 'none';
+
+        try {
+            const resp = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    username: document.getElementById('username').value,
+                    password: document.getElementById('password').value,
+                }),
+            });
+            const data = await resp.json();
+            if (data.success) {
+                window.location.href = '/dashboard';
+            } else {
+                err.textContent = data.message || '登录失败';
+                err.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = '登录';
+            }
+        } catch(e) {
+            err.textContent = '网络异常: ' + e.message;
+            err.style.display = 'block';
+            btn.disabled = false;
+            btn.textContent = '登录';
+        }
+    });
+    </script>
+</body>
+</html>

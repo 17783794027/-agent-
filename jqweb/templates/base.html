@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}jqweb{% endblock %} - jqweb</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% if session.get('authenticated') %}
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>jqweb</h1>
+                <p class="sidebar-subtitle">JoinQuant 管理平台</p>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/dashboard" class="nav-item {% if request.path == '/dashboard' %}active{% endif %}">
+                    <span class="nav-icon">📊</span> 仪表盘
+                </a>
+                <a href="/strategies" class="nav-item {% if request.path.startswith('/strategies') %}active{% endif %}">
+                    <span class="nav-icon">📝</span> 策略管理
+                </a>
+                <a href="/backtests" class="nav-item {% if request.path.startswith('/backtests') %}active{% endif %}">
+                    <span class="nav-icon">▶️</span> 回测记录
+                </a>
+                <a href="/community" class="nav-item {% if request.path == '/community' %}active{% endif %}">
+                    <span class="nav-icon">🌐</span> 社区
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <span class="user-avatar">👤</span>
+                    <span class="user-name" id="sidebar-username">{{ session.get('username', '') }}</span>
+                </div>
+                <button class="btn-logout" onclick="logout()">退出登录</button>
+            </div>
+        </aside>
+        <main class="main-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% else %}
+    {% block full_content %}{% endblock %}
+    {% endif %}
+
+    <div id="toast" class="toast" style="display:none;"></div>
+
+    <script>
+    function showToast(msg, type='info') {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = 'toast toast-' + type;
+        t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 3000);
+    }
+
+    async function api(url, opts={}) {
+        const resp = await fetch(url, {
+            headers: {'Content-Type': 'application/json', ...opts.headers},
+            ...opts,
+        });
+        const data = await resp.json();
+        if (!resp.ok && !data.success) {
+            showToast(data.message || data.error || '请求失败', 'error');
+        }
+        return data;
+    }
+
+    async function logout() {
+        await api('/api/auth/logout', {method:'POST'});
+        window.location.href = '/login';
+    }
+
+    function fmtPct(v) {
+        if (v === null || v === undefined || v === '') return '-';
+        const n = parseFloat(v);
+        return (n * 100).toFixed(2) + '%';
+    }
+
+    function fmtNum(v, d=2) {
+        if (v === null || v === undefined || v === '') return '-';
+        return parseFloat(v).toFixed(d);
+    }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

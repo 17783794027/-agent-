@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}回测详情{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>回测详情</h2>
+        <p>ID: {{ backtest_id }}</p>
+    </div>
+    <a href="/backtests" class="btn-secondary">← 返回</a>
+</div>
+
+<div class="grid-4" id="stats-grid">
+    <div class="card"><div class="card-title">总收益率</div><div class="card-value" id="stat-total-returns">-</div></div>
+    <div class="card"><div class="card-title">年化收益</div><div class="card-value" id="stat-annual-returns">-</div></div>
+    <div class="card"><div class="card-title">最大回撤</div><div class="card-value" id="stat-max-drawdown">-</div></div>
+    <div class="card"><div class="card-title">夏普比率</div><div class="card-value" id="stat-sharpe">-</div></div>
+    <div class="card"><div class="card-title">Alpha</div><div class="card-value" id="stat-alpha">-</div></div>
+    <div class="card"><div class="card-title">Beta</div><div class="card-value" id="stat-beta">-</div></div>
+    <div class="card"><div class="card-title">胜率</div><div class="card-value" id="stat-win-rate">-</div></div>
+    <div class="card"><div class="card-title">总交易次数</div><div class="card-value" id="stat-total-trades">-</div></div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-title">收益曲线</div>
+        <canvas id="chart-equity" height="250"></canvas>
+        <div class="loading" id="loading-equity">加载收益数据...</div>
+    </div>
+    <div class="card">
+        <div class="card-title">月度收益率 (%)</div>
+        <div id="monthly-heatmap" style="min-height:200px;"><div class="loading">加载中</div></div>
+    </div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>回测日志</span>
+        <div style="display:flex;gap:8px;">
+            <button class="btn-secondary btn-sm" onclick="loadLogs('run')">运行日志</button>
+            <button class="btn-secondary btn-sm" onclick="loadLogs('error')">错误日志</button>
+        </div>
+    </div>
+    <div class="log-panel" id="log-panel"><div class="loading">加载中</div></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const BT_ID = '{{ backtest_id }}';
+let equityChart = null;
+
+async function loadStats() {
+    const s = await api('/api/backtests/' + BT_ID + '/stats');
+    if (!s || s.error) return;
+
+    const setStat = (id, val, cls='') => {
+        const el = document.getElementById(id);
+        el.textContent = val;
+        if (cls) el.className = 'card-value ' + cls;
+    };
+
+    setStat('stat-total-returns', fmtPct(s.total_returns), parseFloat(s.total_returns) > 0 ? 'positive' : 'negative');
+    setStat('stat-annual-returns', fmtPct(s.annual_returns), parseFloat(s.annual_returns) > 0 ? 'positive' : 'negative');
+    setStat('stat-max-drawdown', fmtPct(s.max_drawdown), 'negative');
+    setStat('stat-sharpe', fmtNum(s.sharpe));
+    setStat('stat-alpha', fmtNum(s.alpha));
+    setStat('stat-beta', fmtNum(s.beta));
+    setStat('stat-win-rate', fmtPct(s.win_rate));
+    setStat('stat-total-trades', s.total_trades || '-');
+}
+
+async function loadResult() {
+    const r = await api('/api/backtests/' + BT_ID + '/result');
+    document.getElementById('loading-equity').style.display = 'none';
+    if (!r || r.error) return;
+
+    // 尝试绘制收益曲线
+    const ctx = document.getElementById('chart-equity').getContext('2d');
+    if (equityChart) equityChart.destroy();
+
+    // 从返回数据中提取时间序列
+    let labels = [], values = [];
+    if (Array.isArray(r)) {
+        r.forEach(p => { labels.push(p.date || p.time); values.push(p.value || p.netValue); });
+    } else if (r.dates && r.values) {
+        labels = r.dates; values = r.values;
+    } else if (r.data && Array.isArray(r.data)) {
+        r.data.forEach(p => { labels.push(p[0]); values.push(p[1]); });
+    }
+
+    if (labels.length > 0) {
+        equityChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: '净值',
+                    data: values,
+                    borderColor: '#4f8cff',
+                    backgroundColor: 'rgba(79,140,255,0.1)',
+                    fill: true,
+                    tension: 0.1,
+                    borderWidth: 2,
+                    pointRadius: 0,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { display: true, ticks: { color: '#5f6577', maxTicksLimit: 10 } },
+                    y: { display: true, ticks: { color: '#5f6577', callback: v => (v*100).toFixed(0)+'%' } },
+                },
+            }
+        });
+    }
+
+    // 模拟月度收益热力图
+    genMonthlyHeatmap(values, labels);
+}
+
+function genMonthlyHeatmap(values, labels) {
+    const container = document.getElementById('monthly-heatmap');
+    if (!values || values.length < 20) {
+        container.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:40px;">数据不足，无法生成月度收益</div>';
+        return;
+    }
+    // 简单按月分组
+    let monthly = {};
+    labels.forEach((d, i) => {
+        const m = String(d).slice(0, 7);
+        if (!monthly[m]) monthly[m] = [];
+        monthly[m].push(values[i]);
+    });
+    let html = '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;">';
+    Object.keys(monthly).sort().forEach(m => {
+        const vals = monthly[m];
+        const ret = (vals[vals.length-1] / vals[0]) - 1;
+        const pct = (ret * 100).toFixed(1);
+        const intensity = Math.min(Math.abs(ret) * 5, 0.8);
+        const bg = ret > 0 ? `rgba(52,211,153,${intensity})` : `rgba(248,113,113,${intensity})`;
+        html += `<div style="background:${bg};padding:8px;border-radius:4px;text-align:center;font-size:12px;">
+            <div style="font-size:10px;color:var(--text-muted)">${m}</div>
+            <div style="font-weight:600;">${pct}%</div>
+        </div>`;
+    });
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+async function loadLogs(type='run') {
+    const l = await api('/api/backtests/' + BT_ID + '/logs?type=' + type);
+    document.getElementById('log-panel').textContent = l.logs || '(无日志)';
+}
+
+loadStats();
+loadResult();
+loadLogs('run');
+</script>
+{% endblock %}
